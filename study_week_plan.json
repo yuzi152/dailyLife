@@ -1,0 +1,304 @@
+{
+  "plans": [
+    {
+      "title": "刘晓燕六级单词（新List + 复习）",
+      "description": "1个新List + 复习前一天的",
+      "startTime": "2026-07-06T10:00",
+      "endTime": "2026-07-06T11:00"
+    },
+    {
+      "title": "六级听力/阅读（轮换）",
+      "description": "每天轮换",
+      "startTime": "2026-07-06T11:00",
+      "endTime": "2026-07-06T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-06T12:00",
+      "endTime": "2026-07-06T14:00"
+    },
+    {
+      "title": "算法刷题（LeetCode按专题）",
+      "description": "",
+      "startTime": "2026-07-06T14:00",
+      "endTime": "2026-07-06T15:00"
+    },
+    {
+      "title": "Java 基础 / 框架",
+      "description": "JVM、并发、Spring",
+      "startTime": "2026-07-06T15:00",
+      "endTime": "2026-07-06T17:00"
+    },
+    {
+      "title": "AI / 项目",
+      "description": "ML基础 or 项目复盘 or 八股",
+      "startTime": "2026-07-06T17:00",
+      "endTime": "2026-07-06T18:00"
+    },
+    {
+      "title": "项目 + 简历 / 薄弱点补强",
+      "description": "",
+      "startTime": "2026-07-06T19:00",
+      "endTime": "2026-07-06T20:00"
+    },
+    {
+      "title": "六级真题 / 单词复习",
+      "description": "每周3次真题，其余单词复习",
+      "startTime": "2026-07-06T20:00",
+      "endTime": "2026-07-06T21:00"
+    },
+
+    {
+      "title": "刘晓燕六级单词（新List + 复习）",
+      "description": "1个新List + 复习前一天的",
+      "startTime": "2026-07-07T10:00",
+      "endTime": "2026-07-07T11:00"
+    },
+    {
+      "title": "六级听力/阅读（轮换）",
+      "description": "每天轮换",
+      "startTime": "2026-07-07T11:00",
+      "endTime": "2026-07-07T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-07T12:00",
+      "endTime": "2026-07-07T14:00"
+    },
+    {
+      "title": "算法刷题（LeetCode按专题）",
+      "description": "",
+      "startTime": "2026-07-07T14:00",
+      "endTime": "2026-07-07T15:00"
+    },
+    {
+      "title": "Java 基础 / 框架",
+      "description": "JVM、并发、Spring",
+      "startTime": "2026-07-07T15:00",
+      "endTime": "2026-07-07T17:00"
+    },
+    {
+      "title": "AI / 项目",
+      "description": "ML基础 or 项目复盘 or 八股",
+      "startTime": "2026-07-07T17:00",
+      "endTime": "2026-07-07T18:00"
+    },
+    {
+      "title": "项目 + 简历 / 薄弱点补强",
+      "description": "",
+      "startTime": "2026-07-07T19:00",
+      "endTime": "2026-07-07T20:00"
+    },
+    {
+      "title": "六级真题 / 单词复习",
+      "description": "每周3次真题，其余单词复习",
+      "startTime": "2026-07-07T20:00",
+      "endTime": "2026-07-07T21:00"
+    },
+
+    {
+      "title": "刘晓燕六级单词（新List + 复习）",
+      "description": "1个新List + 复习前一天的",
+      "startTime": "2026-07-08T10:00",
+      "endTime": "2026-07-08T11:00"
+    },
+    {
+      "title": "六级听力/阅读（轮换）",
+      "description": "每天轮换",
+      "startTime": "2026-07-08T11:00",
+      "endTime": "2026-07-08T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-08T12:00",
+      "endTime": "2026-07-08T14:00"
+    },
+    {
+      "title": "算法刷题（LeetCode按专题）",
+      "description": "",
+      "startTime": "2026-07-08T14:00",
+      "endTime": "2026-07-08T15:00"
+    },
+    {
+      "title": "Java 基础 / 框架",
+      "description": "JVM、并发、Spring",
+      "startTime": "2026-07-08T15:00",
+      "endTime": "2026-07-08T17:00"
+    },
+    {
+      "title": "AI / 项目",
+      "description": "ML基础 or 项目复盘 or 八股",
+      "startTime": "2026-07-08T17:00",
+      "endTime": "2026-07-08T18:00"
+    },
+    {
+      "title": "项目 + 简历 / 薄弱点补强",
+      "description": "",
+      "startTime": "2026-07-08T19:00",
+      "endTime": "2026-07-08T20:00"
+    },
+    {
+      "title": "六级真题 / 单词复习",
+      "description": "每周3次真题，其余单词复习",
+      "startTime": "2026-07-08T20:00",
+      "endTime": "2026-07-08T21:00"
+    },
+
+    {
+      "title": "刘晓燕六级单词（新List + 复习）",
+      "description": "1个新List + 复习前一天的",
+      "startTime": "2026-07-09T10:00",
+      "endTime": "2026-07-09T11:00"
+    },
+    {
+      "title": "六级听力/阅读（轮换）",
+      "description": "每天轮换",
+      "startTime": "2026-07-09T11:00",
+      "endTime": "2026-07-09T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-09T12:00",
+      "endTime": "2026-07-09T14:00"
+    },
+    {
+      "title": "算法刷题（LeetCode按专题）",
+      "description": "",
+      "startTime": "2026-07-09T14:00",
+      "endTime": "2026-07-09T15:00"
+    },
+    {
+      "title": "Java 基础 / 框架",
+      "description": "JVM、并发、Spring",
+      "startTime": "2026-07-09T15:00",
+      "endTime": "2026-07-09T17:00"
+    },
+    {
+      "title": "AI / 项目",
+      "description": "ML基础 or 项目复盘 or 八股",
+      "startTime": "2026-07-09T17:00",
+      "endTime": "2026-07-09T18:00"
+    },
+    {
+      "title": "项目 + 简历 / 薄弱点补强",
+      "description": "",
+      "startTime": "2026-07-09T19:00",
+      "endTime": "2026-07-09T20:00"
+    },
+    {
+      "title": "六级真题 / 单词复习",
+      "description": "每周3次真题，其余单词复习",
+      "startTime": "2026-07-09T20:00",
+      "endTime": "2026-07-09T21:00"
+    },
+
+    {
+      "title": "刘晓燕六级单词（新List + 复习）",
+      "description": "1个新List + 复习前一天的",
+      "startTime": "2026-07-10T10:00",
+      "endTime": "2026-07-10T11:00"
+    },
+    {
+      "title": "六级听力/阅读（轮换）",
+      "description": "每天轮换",
+      "startTime": "2026-07-10T11:00",
+      "endTime": "2026-07-10T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-10T12:00",
+      "endTime": "2026-07-10T14:00"
+    },
+    {
+      "title": "算法刷题（LeetCode按专题）",
+      "description": "",
+      "startTime": "2026-07-10T14:00",
+      "endTime": "2026-07-10T15:00"
+    },
+    {
+      "title": "Java 基础 / 框架",
+      "description": "JVM、并发、Spring",
+      "startTime": "2026-07-10T15:00",
+      "endTime": "2026-07-10T17:00"
+    },
+    {
+      "title": "AI / 项目",
+      "description": "ML基础 or 项目复盘 or 八股",
+      "startTime": "2026-07-10T17:00",
+      "endTime": "2026-07-10T18:00"
+    },
+    {
+      "title": "项目 + 简历 / 薄弱点补强",
+      "description": "",
+      "startTime": "2026-07-10T19:00",
+      "endTime": "2026-07-10T20:00"
+    },
+    {
+      "title": "六级真题 / 单词复习",
+      "description": "每周3次真题，其余单词复习",
+      "startTime": "2026-07-10T20:00",
+      "endTime": "2026-07-10T21:00"
+    },
+
+    {
+      "title": "刘晓燕六级单词（复习）",
+      "description": "回顾本周单词",
+      "startTime": "2026-07-11T10:00",
+      "endTime": "2026-07-11T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-11T12:00",
+      "endTime": "2026-07-11T14:00"
+    },
+    {
+      "title": "算法查漏补缺 + 本周总结",
+      "description": "本周错题回顾",
+      "startTime": "2026-07-11T14:00",
+      "endTime": "2026-07-11T16:30"
+    },
+    {
+      "title": "六级真题",
+      "description": "完整一套真题 + 解析",
+      "startTime": "2026-07-11T16:30",
+      "endTime": "2026-07-11T19:00"
+    },
+    {
+      "title": "项目 / 简历补强",
+      "description": "查漏补缺",
+      "startTime": "2026-07-11T20:00",
+      "endTime": "2026-07-11T21:00"
+    },
+
+    {
+      "title": "本周总结 + 下周计划",
+      "description": "复习笔记整理，制定下周计划",
+      "startTime": "2026-07-12T10:00",
+      "endTime": "2026-07-12T12:00"
+    },
+    {
+      "title": "午饭 + 午休",
+      "description": "",
+      "startTime": "2026-07-12T12:00",
+      "endTime": "2026-07-12T14:00"
+    },
+    {
+      "title": "自由安排 / 休息",
+      "description": "查漏补缺或放松",
+      "startTime": "2026-07-12T14:00",
+      "endTime": "2026-07-12T18:00"
+    },
+    {
+      "title": "自由安排 / 休息",
+      "description": "查漏补缺或放松",
+      "startTime": "2026-07-12T19:00",
+      "endTime": "2026-07-12T21:00"
+    }
+  ]
+}

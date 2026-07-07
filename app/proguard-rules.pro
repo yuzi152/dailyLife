@@ -1,0 +1,6 @@
+# Add project specific ProGuard rules here.
+# By default, the flags in this file are appended to flags specified
+# in the SDK tools.
+
+-keepattributes *Annotation*
+-keep class com.example.dailylife.data.db.entity.** { *; }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日常</string>
+    <string name="tab_tasks">待办</string>
+    <string name="tab_calendar">日历</string>
+    <string name="tab_journal">日记</string>
+    <string name="tab_plan">规划</string>
+    <string name="add_task">添加待办</string>
+    <string name="add_journal">写日记</string>
+    <string name="add_plan">添加规划</string>
+    <string name="title">标题</string>
+    <string name="description">描述</string>
+    <string name="save">保存</string>
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="confirm_delete">确认删除</string>
+    <string name="confirm_delete_msg">确定要删除吗？此操作不可撤销。</string>
+    <string name="no_tasks">暂无待办事项</string>
+    <string name="no_journals">还没有日记</string>
+    <string name="no_plans">暂无时间规划</string>
+    <string name="priority_high">高优先级</string>
+    <string name="priority_medium">中优先级</string>
+    <string name="priority_low">低优先级</string>
+    <string name="mood">心情</string>
+    <string name="reminder">提醒</string>
+    <string name="due_date">截止日期</string>
+    <string name="start_time">开始时间</string>
+    <string name="end_time">结束时间</string>
+</resources>
