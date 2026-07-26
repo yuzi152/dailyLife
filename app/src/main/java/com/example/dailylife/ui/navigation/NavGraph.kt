@@ -191,9 +191,12 @@ fun MainNavGraph() {
             ) { backStackEntry ->
                 val planId = backStackEntry.arguments?.getLong("planId") ?: -1L
                 val vm: PlanViewModel = viewModel()
-                val existingPlan by produceState<TimePlanEntity?>(null) {
+                val copyPlan by vm.copyPlan.collectAsStateWithLifecycle()
+                val loadedExisting by produceState<TimePlanEntity?>(null) {
                     value = if (planId > 0) vm.getPlan(planId) else null
                 }
+                val existingPlan = copyPlan ?: loadedExisting
+
                 val quickCreateDate by vm.quickCreateDate.collectAsStateWithLifecycle()
                 val quickCreateStartTime by vm.quickCreateStartTime.collectAsStateWithLifecycle()
                 val quickCreateEndTime by vm.quickCreateEndTime.collectAsStateWithLifecycle()
@@ -205,6 +208,7 @@ fun MainNavGraph() {
                     quickCreateStartTime = quickCreateStartTime,
                     quickCreateEndTime = quickCreateEndTime,
                     onClearQuickCreate = { vm.clearQuickCreate() },
+                    onClearCopyPlan = { vm.clearCopyPlan() },
                 )
             }
         }

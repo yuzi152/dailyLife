@@ -25,4 +25,6 @@ class TimePlanRepository(private val dao: TimePlanDao) {
     suspend fun delete(plan: TimePlanEntity) = dao.delete(plan)
 
     suspend fun deleteById(id: Long) = dao.deleteById(id)
+
+    suspend fun deleteByIds(ids: List<Long>) = dao.deleteByIds(ids)
 }

@@ -65,6 +65,91 @@ class PlanViewModel(application: Application) : AndroidViewModel(application) {
     private val _quickCreateEndTime = MutableStateFlow<Long?>(null)
     val quickCreateEndTime: StateFlow<Long?> = _quickCreateEndTime
 
+    // ── Copy state ───────────────────────────────────────
+    private val _copyPlan = MutableStateFlow<TimePlanEntity?>(null)
+    val copyPlan: StateFlow<TimePlanEntity?> = _copyPlan
+    fun setCopyPlan(plan: TimePlanEntity) {
+        val cal = Calendar.getInstance()
+        // Extract time-of-day from original plan
+        cal.timeInMillis = plan.startTime
+        val startH = cal.get(Calendar.HOUR_OF_DAY); val startM = cal.get(Calendar.MINUTE)
+        cal.timeInMillis = plan.endTime
+        val endH = cal.get(Calendar.HOUR_OF_DAY); val endM = cal.get(Calendar.MINUTE)
+        // Apply to currently selected date
+        cal.timeInMillis = _selectedDate.value
+        cal.set(Calendar.HOUR_OF_DAY, startH); cal.set(Calendar.MINUTE, startM)
+        cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+        val newStart = cal.timeInMillis
+        cal.set(Calendar.HOUR_OF_DAY, endH); cal.set(Calendar.MINUTE, endM)
+        val newEnd = cal.timeInMillis
+        _copyPlan.value = plan.copy(
+            id = 0,
+            planDate = _selectedDate.value,
+            startTime = newStart,
+            endTime = newEnd,
+            createdAt = System.currentTimeMillis(),
+        )
+    }
+    fun clearCopyPlan() { _copyPlan.value = null }
+
+    /** Copy a plan to a target date — copies title, description, times; only date changes. */
+    fun copyPlanToDate(source: TimePlanEntity, targetDate: Long) {
+        viewModelScope.launch {
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = source.startTime
+            val startH = cal.get(Calendar.HOUR_OF_DAY); val startM = cal.get(Calendar.MINUTE)
+            cal.timeInMillis = source.endTime
+            val endH = cal.get(Calendar.HOUR_OF_DAY); val endM = cal.get(Calendar.MINUTE)
+            // Apply time-of-day to target date
+            cal.timeInMillis = targetDate
+            cal.set(Calendar.HOUR_OF_DAY, startH); cal.set(Calendar.MINUTE, startM)
+            cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+            val newStart = cal.timeInMillis
+            cal.set(Calendar.HOUR_OF_DAY, endH); cal.set(Calendar.MINUTE, endM)
+            val newEnd = cal.timeInMillis
+            repository.insert(
+                source.copy(
+                    id = 0,
+                    planDate = targetDate,
+                    startTime = newStart,
+                    endTime = newEnd,
+                    createdAt = System.currentTimeMillis(),
+                )
+            )
+        }
+    }
+
+    /** Batch-copy a plan to a date range — same title/description/times, one copy per day. */
+    fun copyPlanToDateRange(source: TimePlanEntity, startDate: Long, endDate: Long) {
+        viewModelScope.launch {
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = source.startTime
+            val startH = cal.get(Calendar.HOUR_OF_DAY); val startM = cal.get(Calendar.MINUTE)
+            cal.timeInMillis = source.endTime
+            val endH = cal.get(Calendar.HOUR_OF_DAY); val endM = cal.get(Calendar.MINUTE)
+
+            var currentDate = startDate
+            while (currentDate <= endDate) {
+                cal.timeInMillis = currentDate
+                cal.set(Calendar.HOUR_OF_DAY, startH); cal.set(Calendar.MINUTE, startM)
+                cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+                val newStart = cal.timeInMillis
+                cal.set(Calendar.HOUR_OF_DAY, endH); cal.set(Calendar.MINUTE, endM)
+                val newEnd = cal.timeInMillis
+                repository.insert(
+                    source.copy(
+                        id = 0,
+                        planDate = currentDate,
+                        startTime = newStart,
+                        endTime = newEnd,
+                        createdAt = System.currentTimeMillis(),
+                    )
+                )
+                currentDate += 86_400_000L
+            }
+        }
+    }
+
     // ── Actions ──────────────────────────────────────────
 
     fun toggleMode() {
@@ -107,6 +192,10 @@ class PlanViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deletePlan(id: Long) {
         viewModelScope.launch { repository.deleteById(id) }
+    }
+
+    fun deletePlans(ids: List<Long>) {
+        viewModelScope.launch { repository.deleteByIds(ids) }
     }
 
     fun setQuickCreate(day: Long, startHour: Int) {

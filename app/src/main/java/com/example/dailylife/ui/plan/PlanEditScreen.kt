@@ -38,6 +38,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,8 +61,9 @@ fun PlanEditScreen(
     quickCreateStartTime: Long? = null,
     quickCreateEndTime: Long? = null,
     onClearQuickCreate: () -> Unit = {},
+    onClearCopyPlan: () -> Unit = {},
 ) {
-    val isEdit = existingPlan != null
+    val isEdit = existingPlan != null && existingPlan.id != 0L
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var planDate by remember { mutableLongStateOf(DateUtils.todayEpochDay()) }
@@ -90,6 +92,7 @@ fun PlanEditScreen(
             planDate = p.planDate
             startTime = p.startTime
             endTime = p.endTime
+            if (p.id == 0L) onClearCopyPlan()
         }
     }
 
@@ -125,21 +128,35 @@ fun PlanEditScreen(
     val titleError = title.isBlank()
     val timeError = endTime <= startTime
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = planDate)
+    val datePickerState = key(planDate) {
+        rememberDatePickerState(
+            initialSelectedDateMillis = planDate,
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+                }
+                override fun isSelectableYear(year: Int): Boolean = year >= DateUtils.getYear(DateUtils.todayEpochDay())
+            },
+        )
+    }
 
-    val startCal = Calendar.getInstance().apply { timeInMillis = startTime }
-    val startTimeState = rememberTimePickerState(
-        initialHour = startCal.get(Calendar.HOUR_OF_DAY),
-        initialMinute = startCal.get(Calendar.MINUTE),
-        is24Hour = true,
-    )
+    val startTimeState = key(startTime) {
+        val cal = Calendar.getInstance().apply { timeInMillis = startTime }
+        rememberTimePickerState(
+            initialHour = cal.get(Calendar.HOUR_OF_DAY),
+            initialMinute = cal.get(Calendar.MINUTE),
+            is24Hour = true,
+        )
+    }
 
-    val endCal = Calendar.getInstance().apply { timeInMillis = endTime }
-    val endTimeState = rememberTimePickerState(
-        initialHour = endCal.get(Calendar.HOUR_OF_DAY),
-        initialMinute = endCal.get(Calendar.MINUTE),
-        is24Hour = true,
-    )
+    val endTimeState = key(endTime) {
+        val cal = Calendar.getInstance().apply { timeInMillis = endTime }
+        rememberTimePickerState(
+            initialHour = cal.get(Calendar.HOUR_OF_DAY),
+            initialMinute = cal.get(Calendar.MINUTE),
+            is24Hour = true,
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -351,7 +368,7 @@ fun PlanEditScreen(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
                     TextButton(onClick = {
-                        datePickerState.selectedDateMillis?.let { planDate = it }
+                        datePickerState.selectedDateMillis?.let { planDate = DateUtils.toLocalEpochDay(it) }
                         showDatePicker = false
                     }) { Text("确定", color = MaterialTheme.colorScheme.onSurface) }
                 },

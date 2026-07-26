@@ -35,6 +35,16 @@ object DateUtils {
     fun todayEpochDay(): Long =
         LocalDate.now(zone).toEpochMillis()
 
+    /**
+     * 将任意时间戳归一化为该日期在本地时区的午夜毫秒值。
+     * Material3 DatePicker 的 selectedDateMillis 返回 UTC 午夜，
+     * 需要用此方法转换为本地午夜才能与数据库查询条件匹配。
+     */
+    fun toLocalEpochDay(epochMillis: Long): Long {
+        val date = epochMillisToLocalDate(epochMillis)
+        return date.atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
     private fun epochMillisToLocalDate(epochMillis: Long): LocalDate =
         Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate()
 

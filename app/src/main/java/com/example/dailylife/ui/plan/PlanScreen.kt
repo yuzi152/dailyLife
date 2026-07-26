@@ -50,6 +50,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -71,8 +73,10 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,7 +100,7 @@ import com.example.dailylife.util.isWideLayout
 import java.util.Calendar
 
 private val HOUR_HEIGHT = 60.dp
-private const val COLLAPSE_HOUR = 6
+private const val COLLAPSE_HOUR = 8
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +119,13 @@ fun PlanScreen(
     var showImportDialog by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showQuickCreateSheet by remember { mutableStateOf(false) }
+    var batchDeleteMode by remember { mutableStateOf(false) }
+    var selectedPlanIds by remember { mutableStateOf(setOf<Long>()) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+    var copyTargetPlan by remember { mutableStateOf<TimePlanEntity?>(null) }
+    var showCopyDateDialog by remember { mutableStateOf(false) }
+    var batchCopyTargetPlan by remember { mutableStateOf<TimePlanEntity?>(null) }
+    var showBatchCopyDialog by remember { mutableStateOf(false) }
     val wideLayout = isWideLayout()
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -151,33 +162,67 @@ fun PlanScreen(
                     onExportTemplate = { templateLauncher.launch("weekly_template.json") },
                     showOverflowMenu = showOverflowMenu,
                     onToggleOverflowMenu = { showOverflowMenu = !showOverflowMenu },
+                    onBatchDelete = {
+                        batchDeleteMode = true
+                        selectedPlanIds = emptySet()
+                    },
                 )
                 when (mode) {
                     PlanViewModel.Mode.DAY -> DayView(
                         plans = plansForDate, onPlanClick = onPlanClick,
-                        onDelete = onDelete, wideLayout = wideLayout,
+                        onDelete = onDelete,
+                        onCopyRequest = { plan ->
+                            copyTargetPlan = plan
+                            showCopyDateDialog = true
+                        },
+                        onBatchCopyRequest = { plan ->
+                            batchCopyTargetPlan = plan
+                            showBatchCopyDialog = true
+                        },
+                        wideLayout = wideLayout,
+                        batchDeleteMode = batchDeleteMode,
+                        selectedIds = selectedPlanIds,
+                        onToggleSelection = { id ->
+                            selectedPlanIds = if (id in selectedPlanIds) selectedPlanIds - id
+                            else selectedPlanIds + id
+                        },
                     )
                     PlanViewModel.Mode.WEEK -> WeekView(
                         weekDays = weekDays, plans = plansForWeek,
                         onPlanClick = onPlanClick, onDelete = onDelete,
+                        onCopyRequest = { plan ->
+                            copyTargetPlan = plan
+                            showCopyDateDialog = true
+                        },
+                        onBatchCopyRequest = { plan ->
+                            batchCopyTargetPlan = plan
+                            showBatchCopyDialog = true
+                        },
                         onNavigateWeek = { viewModel.navigateWeek(it) },
                         onSlotClick = { day, hour ->
                             viewModel.setQuickCreate(day, hour)
                             onAddClick()
+                        },
+                        batchDeleteMode = batchDeleteMode,
+                        selectedIds = selectedPlanIds,
+                        onToggleSelection = { id ->
+                            selectedPlanIds = if (id in selectedPlanIds) selectedPlanIds - id
+                            else selectedPlanIds + id
                         },
                     )
                 }
             }
         }
 
-        // Right-edge floating side button
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(36.dp)
-                .height(100.dp)
-                .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
-                .background(Color(0xFF1A1A1A))
+        // Right-edge floating side button (hidden in batch mode)
+        if (!batchDeleteMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(36.dp)
+                    .height(100.dp)
+                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                    .background(Color(0xFF1A1A1A))
                 .clickable { showQuickCreateSheet = true },
             contentAlignment = Alignment.Center,
         ) {
@@ -196,6 +241,64 @@ fun PlanScreen(
                 Text("建", style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
         }
+        } // close if (!batchDeleteMode)
+
+    // Batch delete bottom bar
+    if (batchDeleteMode) {
+        val allIds = when (mode) {
+            PlanViewModel.Mode.DAY -> plansForDate.map { it.id }.toSet()
+            PlanViewModel.Mode.WEEK -> plansForWeek.map { it.id }.toSet()
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = {
+                    batchDeleteMode = false
+                    selectedPlanIds = emptySet()
+                }) { Text("取消") }
+                TextButton(onClick = {
+                    selectedPlanIds = if (selectedPlanIds.size == allIds.size) emptySet() else allIds
+                }) {
+                    Text(if (selectedPlanIds.size == allIds.size) "取消全选" else "全选")
+                }
+                Button(
+                    onClick = { showBatchDeleteConfirm = true },
+                    enabled = selectedPlanIds.isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ),
+                ) {
+                    Text("删除(${selectedPlanIds.size})", color = Color.White)
+                }
+            }
+        }
+    }
+    } // close outer Box
+
+    if (showBatchDeleteConfirm) {
+        ConfirmDialog(
+            title = "批量删除",
+            message = "确定要删除选中的 ${selectedPlanIds.size} 条规划吗？此操作不可撤销。",
+            confirmText = "删除",
+            onConfirm = {
+                viewModel.deletePlans(selectedPlanIds.toList())
+                selectedPlanIds = emptySet()
+                batchDeleteMode = false
+                showBatchDeleteConfirm = false
+            },
+            onDismiss = { showBatchDeleteConfirm = false },
+        )
     }
 
     if (showImportDialog) {
@@ -221,6 +324,233 @@ fun PlanScreen(
             },
         )
     }
+
+    // Copy-to-date dialog — collapsed date, expands on tap, auto-copies on selection
+    if (showCopyDateDialog) {
+        key(showCopyDateDialog) {
+            val initialDate = copyTargetPlan?.planDate?.plus(86_400_000L) ?: DateUtils.todayEpochDay()
+            val datePickerState = rememberDatePickerState(
+                initialSelectedDateMillis = initialDate,
+                selectableDates = object : androidx.compose.material3.SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                        return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+                    }
+                    override fun isSelectableYear(year: Int): Boolean = year >= DateUtils.getYear(DateUtils.todayEpochDay())
+                },
+            )
+            var showPicker by remember { mutableStateOf(false) }
+
+            // Auto-close as soon as the user taps a date in the picker
+            if (showPicker) {
+                LaunchedEffect(datePickerState.selectedDateMillis) {
+                    val selected = datePickerState.selectedDateMillis
+                    if (selected != null && selected != initialDate) {
+                        copyTargetPlan?.let { plan ->
+                            viewModel.copyPlanToDate(plan, DateUtils.toLocalEpochDay(selected))
+                        }
+                        showCopyDateDialog = false
+                        copyTargetPlan = null
+                    }
+                }
+            }
+
+            AlertDialog(
+                onDismissRequest = { showCopyDateDialog = false; copyTargetPlan = null },
+                title = {
+                    Text("复制「${copyTargetPlan?.title ?: ""}」到")
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (showPicker) {
+                            DatePicker(state = datePickerState)
+                        } else {
+                            // Collapsed state — clickable date display
+                            TextButton(onClick = { showPicker = true }) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        DateUtils.formatDate(datePickerState.selectedDateMillis ?: initialDate),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        DateUtils.formatWeekday(datePickerState.selectedDateMillis ?: initialDate),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "点击选择日期",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        datePickerState.selectedDateMillis?.let { targetDate ->
+                            copyTargetPlan?.let { plan ->
+                                viewModel.copyPlanToDate(plan, DateUtils.toLocalEpochDay(targetDate))
+                            }
+                        }
+                        showCopyDateDialog = false
+                        copyTargetPlan = null
+                    }) { Text("复制", color = MaterialTheme.colorScheme.onSurface) }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showCopyDateDialog = false
+                        copyTargetPlan = null
+                    }) { Text("取消", color = MaterialTheme.colorScheme.onSurface) }
+                },
+            )
+        }
+    }
+
+    // Batch-copy dialog — pick start/end date range
+    if (showBatchCopyDialog) {
+        key(showBatchCopyDialog) {
+            val plan = batchCopyTargetPlan
+            val nextDay = (plan?.planDate ?: DateUtils.todayEpochDay()) + 86_400_000L
+            var startDate by remember { mutableLongStateOf(nextDay) }
+            var endDate by remember { mutableLongStateOf(nextDay) }
+            var showStartPicker by remember { mutableStateOf(false) }
+            var showEndPicker by remember { mutableStateOf(false) }
+
+            val dayCount = ((endDate - startDate) / 86_400_000L + 1).coerceAtLeast(1)
+
+            AlertDialog(
+                onDismissRequest = {
+                    showBatchCopyDialog = false
+                    batchCopyTargetPlan = null
+                },
+                title = { Text("批量复制「${plan?.title ?: ""}」") },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        // Start date row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("开始：", style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { showStartPicker = true }) {
+                                Text(
+                                    DateUtils.formatDate(startDate),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        // End date row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("结束：", style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { showEndPicker = true }) {
+                                Text(
+                                    DateUtils.formatDate(endDate),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "共 $dayCount 天",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        plan?.let { viewModel.copyPlanToDateRange(it, startDate, endDate) }
+                        showBatchCopyDialog = false
+                        batchCopyTargetPlan = null
+                    }) {
+                        Text("复制到${dayCount}天", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showBatchCopyDialog = false
+                        batchCopyTargetPlan = null
+                    }) {
+                        Text("取消", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+            )
+
+            // Start date picker
+            if (showStartPicker) {
+                val startPickerState = rememberDatePickerState(
+                    initialSelectedDateMillis = startDate,
+                    selectableDates = object : androidx.compose.material3.SelectableDates {
+                        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                            return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+                        }
+                        override fun isSelectableYear(year: Int): Boolean = year >= DateUtils.getYear(DateUtils.todayEpochDay())
+                    },
+                )
+                DatePickerDialog(
+                    onDismissRequest = { showStartPicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            startPickerState.selectedDateMillis?.let { newStart ->
+                                startDate = DateUtils.toLocalEpochDay(newStart)
+                                if (endDate < startDate) endDate = startDate
+                            }
+                            showStartPicker = false
+                        }) { Text("确定", color = MaterialTheme.colorScheme.onSurface) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showStartPicker = false }) {
+                            Text("取消", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    },
+                ) { DatePicker(state = startPickerState) }
+            }
+
+            // End date picker
+            if (showEndPicker) {
+                val endPickerState = rememberDatePickerState(
+                    initialSelectedDateMillis = endDate,
+                    selectableDates = object : androidx.compose.material3.SelectableDates {
+                        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                            return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+                        }
+                        override fun isSelectableYear(year: Int): Boolean = year >= DateUtils.getYear(DateUtils.todayEpochDay())
+                    },
+                )
+                DatePickerDialog(
+                    onDismissRequest = { showEndPicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            endPickerState.selectedDateMillis?.let { newEnd ->
+                                endDate = DateUtils.toLocalEpochDay(newEnd)
+                                if (startDate > endDate) startDate = endDate
+                            }
+                            showEndPicker = false
+                        }) { Text("确定", color = MaterialTheme.colorScheme.onSurface) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showEndPicker = false }) {
+                            Text("取消", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    },
+                ) { DatePicker(state = endPickerState) }
+            }
+        }
+    }
 }
 
 // ── Top Bar ─────────────────────────────────────────────
@@ -233,6 +563,7 @@ private fun PlanTopBar(
     onImportPreviousWeek: () -> Unit, onImportJson: () -> Unit,
     onExportJson: () -> Unit, onExportTemplate: () -> Unit,
     showOverflowMenu: Boolean, onToggleOverflowMenu: () -> Unit,
+    onBatchDelete: () -> Unit = {},
 ) {
     val isToday = DateUtils.isToday(selectedDate)
     val isCurrentWeek = DateUtils.getWeekStart(DateUtils.todayEpochDay()) == DateUtils.getWeekStart(selectedDate)
@@ -326,6 +657,10 @@ private fun PlanTopBar(
                         onClick = { onToggleOverflowMenu(); onExportTemplate() },
                         leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(18.dp)) },
                     )
+                    DropdownMenuItem(
+                        text = { Text("批量删除", color = MaterialTheme.colorScheme.error) },
+                        onClick = { onToggleOverflowMenu(); onBatchDelete() },
+                    )
                 }
             }
         }
@@ -344,7 +679,12 @@ private fun DayView(
     plans: List<TimePlanEntity>,
     onPlanClick: (Long) -> Unit,
     onDelete: (Long) -> Unit,
+    onCopyRequest: (TimePlanEntity) -> Unit = {},
+    onBatchCopyRequest: (TimePlanEntity) -> Unit = {},
     wideLayout: Boolean,
+    batchDeleteMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelection: (Long) -> Unit = {},
 ) {
     if (plans.isEmpty()) {
         EmptyState(icon = Icons.Outlined.Schedule, message = "暂无时间规划\n点击 + 添加", modifier = Modifier.height(400.dp))
@@ -382,7 +722,7 @@ private fun DayView(
                 is DayViewItem.NowMarker -> "_now"
             }}) { i ->
                 when (val item = items[i]) {
-                    is DayViewItem.Plan -> TimelineItem(plan = item.entity, onClick = { onPlanClick(item.entity.id) }, onDelete = { onDelete(item.entity.id) })
+                    is DayViewItem.Plan -> TimelineItem(plan = item.entity, onClick = { onPlanClick(item.entity.id) }, onDelete = { onDelete(item.entity.id) }, onCopyRequest = { onCopyRequest(item.entity) }, onBatchCopyRequest = { onBatchCopyRequest(item.entity) }, batchDeleteMode = batchDeleteMode, isSelected = item.entity.id in selectedIds, onToggleSelection = { onToggleSelection(item.entity.id) })
                     is DayViewItem.NowMarker -> NowIndicator()
                 }
             }
@@ -397,7 +737,7 @@ private fun DayView(
                 is DayViewItem.NowMarker -> "_now"
             }}) { i ->
                 when (val item = items[i]) {
-                    is DayViewItem.Plan -> TimelineItem(plan = item.entity, onClick = { onPlanClick(item.entity.id) }, onDelete = { onDelete(item.entity.id) })
+                    is DayViewItem.Plan -> TimelineItem(plan = item.entity, onClick = { onPlanClick(item.entity.id) }, onDelete = { onDelete(item.entity.id) }, onCopyRequest = { onCopyRequest(item.entity) }, onBatchCopyRequest = { onBatchCopyRequest(item.entity) }, batchDeleteMode = batchDeleteMode, isSelected = item.entity.id in selectedIds, onToggleSelection = { onToggleSelection(item.entity.id) })
                     is DayViewItem.NowMarker -> NowIndicator()
                 }
             }
@@ -431,32 +771,84 @@ private fun NowIndicator() {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TimelineItem(plan: TimePlanEntity, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun TimelineItem(
+    plan: TimePlanEntity, onClick: () -> Unit, onDelete: () -> Unit, onCopyRequest: () -> Unit = {},
+    onBatchCopyRequest: () -> Unit = {},
+    batchDeleteMode: Boolean = false, isSelected: Boolean = false, onToggleSelection: () -> Unit = {},
+) {
+    var showContextMenu by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(40.dp)) {
-            Text(DateUtils.formatTime(plan.startTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
-            Box(modifier = Modifier.padding(vertical = 4.dp).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface))
-            Text(DateUtils.formatTime(plan.endTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Box(Modifier.width(2.dp).height(80.dp).background(MaterialTheme.colorScheme.outline))
-        Spacer(Modifier.width(12.dp))
-        Card(
-            modifier = Modifier.weight(1f).combinedClickable(
-                onClick = onClick,
-                onLongClick = { showDeleteDialog = true },
-            ),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = MaterialTheme.shapes.medium,
+    Box {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                .then(if (batchDeleteMode) Modifier.clickable { onToggleSelection() } else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(plan.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (plan.description.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(plan.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (batchDeleteMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onToggleSelection() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = MaterialTheme.colorScheme.error,
+                    ),
+                )
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(40.dp)) {
+                    Text(DateUtils.formatTime(plan.startTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Box(modifier = Modifier.padding(vertical = 4.dp).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface))
+                    Text(DateUtils.formatTime(plan.endTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box(Modifier.width(2.dp).height(80.dp).background(MaterialTheme.colorScheme.outline))
+                Spacer(Modifier.width(12.dp))
+            }
+            Card(
+                modifier = Modifier.weight(1f).then(
+                    if (batchDeleteMode) Modifier.clickable { onToggleSelection() }
+                    else Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = { showContextMenu = true },
+                    )
+                ),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+                    else MaterialTheme.colorScheme.surface
+                ),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(plan.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (plan.description.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(plan.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
+        }
+
+        // Context menu — positioned near the item with a small offset
+        DropdownMenu(
+            expanded = showContextMenu,
+            onDismissRequest = { showContextMenu = false },
+            offset = androidx.compose.ui.unit.DpOffset(48.dp, 0.dp),
+        ) {
+            DropdownMenuItem(
+                text = { Text("编辑") },
+                onClick = { showContextMenu = false; onClick() },
+            )
+            DropdownMenuItem(
+                text = { Text("复制") },
+                onClick = { showContextMenu = false; onCopyRequest() },
+            )
+            DropdownMenuItem(
+                text = { Text("批量复制") },
+                onClick = { showContextMenu = false; onBatchCopyRequest() },
+            )
+            DropdownMenuItem(
+                text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                onClick = { showContextMenu = false; showDeleteDialog = true },
+            )
         }
     }
 
@@ -477,8 +869,13 @@ private fun TimelineItem(plan: TimePlanEntity, onClick: () -> Unit, onDelete: ()
 private fun WeekView(
     weekDays: List<Long>, plans: List<TimePlanEntity>,
     onPlanClick: (Long) -> Unit, onDelete: (Long) -> Unit,
+    onCopyRequest: (TimePlanEntity) -> Unit = {},
+    onBatchCopyRequest: (TimePlanEntity) -> Unit = {},
     onNavigateWeek: (Int) -> Unit,
     onSlotClick: (Long, Int) -> Unit,
+    batchDeleteMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelection: (Long) -> Unit = {},
 ) {
     if (weekDays.isEmpty()) return
     val verticalScrollState = rememberScrollState()
@@ -569,8 +966,12 @@ private fun WeekView(
                             DayColumn(
                                 day = day, plans = plans.filter { it.planDate == day },
                                 onPlanClick = onPlanClick, onDelete = onDelete,
+                                onCopyRequest = onCopyRequest, onBatchCopyRequest = onBatchCopyRequest,
                                 startHour = startHour, modifier = Modifier.weight(1f),
                                 onSlotClick = { hour -> onSlotClick(day, hour) },
+                                batchDeleteMode = batchDeleteMode,
+                                selectedIds = selectedIds,
+                                onToggleSelection = onToggleSelection,
                             )
                         }
                     }
@@ -593,7 +994,7 @@ private fun WeekView(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (nightExpanded) "收起 00:00-06:00 ▲" else "展开 00:00-06:00 ▼",
+                    text = if (nightExpanded) "收起 00:00-08:00 ▲" else "展开 00:00-08:00 ▼",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -606,83 +1007,135 @@ private fun WeekView(
 private fun DayColumn(
     day: Long, plans: List<TimePlanEntity>,
     onPlanClick: (Long) -> Unit, onDelete: (Long) -> Unit,
+    onCopyRequest: (TimePlanEntity) -> Unit = {},
+    onBatchCopyRequest: (TimePlanEntity) -> Unit = {},
     startHour: Int = 0, modifier: Modifier = Modifier,
     onSlotClick: (Int) -> Unit = {},
+    batchDeleteMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelection: (Long) -> Unit = {},
 ) {
     val visibleHours = 24 - startHour
     val totalHeight = HOUR_HEIGHT * visibleHours
+    var showContextMenuPlan by remember { mutableStateOf<TimePlanEntity?>(null) }
+    var contextMenuY by remember { mutableStateOf(0.dp) }
     var showDeleteDialog by remember { mutableStateOf<TimePlanEntity?>(null) }
 
-    Box(
-        modifier = modifier.height(totalHeight).clipToBounds()
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val tappedHour = startHour + (offset.y / HOUR_HEIGHT.toPx()).toInt()
-                    if (tappedHour in startHour until 24) {
-                        // Only trigger if tap is not on an existing plan
-                        val tappedStart = tappedHour.toFloat()
-                        val tappedEnd = (tappedHour + 1).toFloat()
-                        val overlaps = plans.any { plan ->
-                            val s = DateUtils.timeToFractionalHours(plan.startTime) - startHour
-                            val e = DateUtils.timeToFractionalHours(plan.endTime) - startHour
-                            tappedStart < e && tappedEnd > s
-                        }
-                        if (!overlaps) {
-                            onSlotClick(tappedHour)
+    Box(modifier = modifier.height(totalHeight)) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(totalHeight).clipToBounds()
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val tappedHour = startHour + (offset.y / HOUR_HEIGHT.toPx()).toInt()
+                        if (tappedHour in startHour until 24) {
+                            // Only trigger if tap is not on an existing plan
+                            val tappedStart = tappedHour.toFloat()
+                            val tappedEnd = (tappedHour + 1).toFloat()
+                            val overlaps = plans.any { plan ->
+                                val s = DateUtils.timeToFractionalHours(plan.startTime) - startHour
+                                val e = DateUtils.timeToFractionalHours(plan.endTime) - startHour
+                                tappedStart < e && tappedEnd > s
+                            }
+                            if (!overlaps) {
+                                onSlotClick(tappedHour)
+                            }
                         }
                     }
-                }
-            },
-    ) {
-        for (i in 0 until visibleHours) {
-            Box(
-                Modifier.fillMaxWidth().height(HOUR_HEIGHT).offset(y = HOUR_HEIGHT * i)
-                    .border(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-            )
-        }
-
-        plans.forEach { plan ->
-            val startH = DateUtils.timeToFractionalHours(plan.startTime) - startHour
-            val endH = DateUtils.timeToFractionalHours(plan.endTime) - startHour
-            val dur = (endH - startH).coerceAtLeast(0.5f)
-
-            if (endH > 0 && startH < visibleHours) {
+                },
+        ) {
+            for (i in 0 until visibleHours) {
                 Box(
-                    modifier = Modifier
-                        .padding(horizontal = 1.dp).fillMaxWidth()
-                        .offset(y = HOUR_HEIGHT * startH.coerceAtLeast(0f))
-                        .height(HOUR_HEIGHT * dur)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                        .combinedClickable(
-                            onClick = { onPlanClick(plan.id) },
-                            onLongClick = { showDeleteDialog = plan },
+                    Modifier.fillMaxWidth().height(HOUR_HEIGHT).offset(y = HOUR_HEIGHT * i)
+                        .border(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                )
+            }
+
+            plans.forEach { plan ->
+                val startH = DateUtils.timeToFractionalHours(plan.startTime) - startHour
+                val endH = DateUtils.timeToFractionalHours(plan.endTime) - startHour
+                val dur = (endH - startH).coerceAtLeast(0.5f)
+
+                if (endH > 0 && startH < visibleHours) {
+                    val isSelected = plan.id in selectedIds
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 1.dp).fillMaxWidth()
+                            .offset(y = HOUR_HEIGHT * startH.coerceAtLeast(0f))
+                            .height(HOUR_HEIGHT * dur)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                            )
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                shape = RoundedCornerShape(4.dp),
+                            )
+                            .then(
+                                if (batchDeleteMode) Modifier.clickable { onToggleSelection(plan.id) }
+                                else Modifier.combinedClickable(
+                                    onClick = { onPlanClick(plan.id) },
+                                    onLongClick = {
+                                        showContextMenuPlan = plan
+                                        contextMenuY = HOUR_HEIGHT * startH.coerceAtLeast(0f)
+                                    },
+                                )
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = plan.title,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            maxLines = if (batchDeleteMode) 2 else 3, overflow = TextOverflow.Ellipsis,
                         )
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = plan.title,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    )
+                    }
                 }
             }
         }
+
+        // Context menu inside outer Box — positioned near the long-pressed plan
+        showContextMenuPlan?.let { plan ->
+        DropdownMenu(
+            expanded = true,
+            onDismissRequest = { showContextMenuPlan = null },
+            offset = androidx.compose.ui.unit.DpOffset(0.dp, contextMenuY),
+        ) {
+            DropdownMenuItem(
+                text = { Text("编辑") },
+                onClick = { showContextMenuPlan = null; onPlanClick(plan.id) },
+            )
+            DropdownMenuItem(
+                text = { Text("复制") },
+                onClick = { showContextMenuPlan = null; onCopyRequest(plan) },
+            )
+            DropdownMenuItem(
+                text = { Text("批量复制") },
+                onClick = { showContextMenuPlan = null; onBatchCopyRequest(plan) },
+            )
+            DropdownMenuItem(
+                text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                onClick = { showContextMenuPlan = null; showDeleteDialog = plan },
+            )
+        }
     }
 
-    showDeleteDialog?.let { plan ->
-        ConfirmDialog(
-            title = "删除规划", message = "确定要删除「${plan.title}」吗？",
-            confirmText = "删除",
-            onConfirm = { onDelete(plan.id); showDeleteDialog = null },
-            onDismiss = { showDeleteDialog = null },
-        )
+    if (!batchDeleteMode) {
+        showDeleteDialog?.let { plan ->
+            ConfirmDialog(
+                title = "删除规划", message = "确定要删除「${plan.title}」吗？",
+                confirmText = "删除",
+                onConfirm = { onDelete(plan.id); showDeleteDialog = null },
+                onDismiss = { showDeleteDialog = null },
+            )
+        }
     }
+    } // close outer Box
 }
 
 // ── Quick Create Bottom Sheet ────────────────────────────
@@ -735,7 +1188,15 @@ private fun QuickCreateSheet(
         )
     }
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = planDate)
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = planDate,
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+            }
+            override fun isSelectableYear(year: Int): Boolean = year >= DateUtils.getYear(DateUtils.todayEpochDay())
+        },
+    )
     val startCal = Calendar.getInstance().apply { timeInMillis = startTime }
     val startTimeState = rememberTimePickerState(
         initialHour = startCal.get(Calendar.HOUR_OF_DAY),
@@ -927,7 +1388,7 @@ private fun QuickCreateSheet(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
                     TextButton(onClick = {
-                        datePickerState.selectedDateMillis?.let { planDate = it }
+                        datePickerState.selectedDateMillis?.let { planDate = DateUtils.toLocalEpochDay(it) }
                         showDatePicker = false
                     }) { Text("确定", color = MaterialTheme.colorScheme.onSurface) }
                 },

@@ -83,7 +83,16 @@ fun TaskEditScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = dueDate)
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = dueDate,
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return DateUtils.toLocalEpochDay(utcTimeMillis) >= DateUtils.todayEpochDay()
+            }
+            override fun isSelectableYear(year: Int): Boolean =
+                year >= DateUtils.getYear(DateUtils.todayEpochDay())
+        },
+    )
     val timePickerState = rememberTimePickerState(
         initialHour = if (dueTime > 0) {
             val cal = Calendar.getInstance().apply { timeInMillis = dueTime }
@@ -266,7 +275,7 @@ fun TaskEditScreen(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
                     TextButton(onClick = {
-                        datePickerState.selectedDateMillis?.let { dueDate = it }
+                        datePickerState.selectedDateMillis?.let { dueDate = DateUtils.toLocalEpochDay(it) }
                         showDatePicker = false
                     }) {
                         Text("确定", color = MaterialTheme.colorScheme.onSurface)
